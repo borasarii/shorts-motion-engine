@@ -13,6 +13,8 @@ DEFAULT_FPS = 30
 
 
 def samples_per_frame(fps: int = DEFAULT_FPS, sample_rate: int = SAMPLE_RATE) -> int:
+    if fps <= 0:
+        raise ValueError(f"fps must be positive, got {fps}")
     if sample_rate % fps != 0:
         raise ValueError(f"sample_rate ({sample_rate}) must be divisible by fps ({fps})")
     return sample_rate // fps
@@ -32,6 +34,8 @@ def read_wav_mono(path: Path, sample_rate: int = SAMPLE_RATE) -> np.ndarray:
             raise ValueError(f"Expected {sample_rate} Hz, got {w.getframerate()} Hz")
         if w.getnchannels() != 1:
             raise ValueError(f"Expected mono WAV, got {w.getnchannels()} channels")
+        if w.getsampwidth() != 2:
+            raise ValueError(f"Expected 16-bit PCM WAV, got {w.getsampwidth() * 8}-bit")
         raw = w.readframes(w.getnframes())
     return np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
 
@@ -99,6 +103,8 @@ def tighten_silences(
     fps: int = DEFAULT_FPS,
 ) -> tuple[np.ndarray, int]:
     """Shorten long pauses with short edge fades and pad to an exact frame boundary."""
+    if max_silence_sec < 0:
+        raise ValueError(f"max_silence_sec must be non-negative, got {max_silence_sec}")
     silences = detect_silences(samples, thresh_db=thresh_db, min_dur_sec=min_detect_sec, sample_rate=sample_rate)
     fade_len = max(1, int(sample_rate * fade_ms / 1000.0))
     fade_in = np.linspace(0.0, 1.0, fade_len, dtype=np.float32)

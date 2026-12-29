@@ -84,6 +84,8 @@ def generate_documentary_bed(
     sample_rate: int = SAMPLE_RATE,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Generate a normalized stereo (left, right) warm pad + pluck + felt piano bed."""
+    if duration_sec <= 0:
+        raise ValueError(f"duration_sec must be positive, got {duration_sec}")
     n = int(round(duration_sec * sample_rate))
     beat = 60.0 / bpm
     eighth = beat / 2.0
